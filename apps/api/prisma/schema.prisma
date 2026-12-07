@@ -1,0 +1,391 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  ADMIN
+  MOD
+  MEMBER
+}
+
+enum VoteType {
+  UP
+  DOWN
+}
+
+enum MsgType {
+  TEXT
+  IMAGE
+  FILE
+}
+
+enum RoomType {
+  CHANNEL
+  DM
+}
+
+enum FlagStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ModerationActionType {
+  WARN
+  SUSPEND
+  BAN
+  UNBAN
+  DELETE_CONTENT
+  RESTORE_CONTENT
+}
+
+model User {
+  id             String              @id @default(cuid())
+  email          String              @unique
+  password       String
+  name           String?
+  avatarUrl      String?
+  role           Role                @default(MEMBER)
+  isBanned       Boolean             @default(false)
+  bannedAt       DateTime?
+  banReason      String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  profile        UserProfile?
+  posts          Post[]
+  comments       Comment[]
+  messages       Message[]           @relation("UserMessages")
+  votes          Vote[]
+  flags          Flag[]              @relation("FlagReporter")
+  resolvedFlags  Flag[]              @relation("FlagResolvedBy")
+  reports        Report[]
+  moderationActions ModerationAction[]
+  moderationTargets ModerationAction[] @relation("ModerationTarget")
+  roomMemberships RoomMember[]
+  notifications  Notification[]
+  bookmarks      Bookmark[]
+  sessions       Session[]
+  refreshTokens  RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+  ownedCommunities Community[]
+  communityMemberships CommunityMember[]
+  messageReadReceipts MessageReadReceipt[]
+  notificationPreference NotificationPreference?
+  bans UserBan[] @relation("BanUser")
+  bannedUsers UserBan[] @relation("BanActor")
+  auditLogs      AuditLog[]
+}
+
+model UserProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+  bio       String?
+  location  String?
+  website   String?
+  avatarUrl String?
+  updatedAt DateTime @updatedAt
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  tokenHash String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  lastActiveAt DateTime @default(now())
+  ipAddress String?
+  userAgent String?
+  @@index([userId])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  tokenHash String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  revokedAt DateTime?
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  tokenHash String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  @@index([userId])
+}
+
+model Community {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  avatarUrl   String?
+  bannerUrl   String?
+  isPrivate   Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  ownerId     String
+  owner       User      @relation(fields: [ownerId], references: [id])
+  members     CommunityMember[]
+  categories  Category[]
+  posts       Post[]
+  @@index([slug])
+}
+
+model CommunityMember {
+  id        String   @id @default(cuid())
+  communityId String
+  community Community  @relation(fields: [communityId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  role      String   @default("MEMBER")
+  joinedAt  DateTime @default(now())
+  @@unique([communityId, userId])
+}
+
+model Category {
+  id           String   @id @default(cuid())
+  name         String   @unique
+  slug         String   @unique
+  desc         String?
+  communityId  String?
+  community    Community? @relation(fields: [communityId], references: [id])
+  posts        Post[]
+}
+
+model Tag {
+  id     String   @id @default(cuid())
+  name   String   @unique
+  slug   String   @unique
+  posts  Post[]   @relation("PostTags")
+}
+
+model Post {
+  id          String   @id @default(cuid())
+  authorId    String
+  author      User     @relation(fields: [authorId], references: [id])
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id])
+  communityId String?
+  community   Community? @relation(fields: [communityId], references: [id])
+  title       String
+  contentMd   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  score       Int      @default(0)
+  isPinned    Boolean  @default(false)
+  isLocked    Boolean  @default(false)
+  comments    Comment[]
+  tags        Tag[]    @relation("PostTags")
+  flags       Flag[]
+  votes       Vote[]
+  bookmarks   Bookmark[]
+  reports     Report[]
+  moderationActions ModerationAction[]
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id])
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  contentMd String
+  parentId  String?
+  parent    Comment? @relation("CommentReplies", fields: [parentId], references: [id])
+  replies   Comment[] @relation("CommentReplies")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  flags     Flag[]
+  votes     Vote[]
+  reports   Report[]
+  moderationActions ModerationAction[]
+}
+
+model Vote {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  postId    String?
+  post      Post?    @relation(fields: [postId], references: [id])
+  commentId String?
+  comment   Comment? @relation(fields: [commentId], references: [id])
+  type      VoteType
+  createdAt DateTime @default(now())
+
+  @@index([userId, postId])
+  @@index([userId, commentId])
+}
+
+model Bookmark {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([userId, postId])
+}
+
+model Room {
+  id        String        @id @default(cuid())
+  kind      RoomType
+  name      String?
+  slug      String?       @unique
+  members   RoomMember[]
+  messages  Message[]
+  createdAt DateTime        @default(now())
+}
+
+model RoomMember {
+  id        String   @id @default(cuid())
+  roomId    String
+  userId    String
+  joinedAt  DateTime @default(now())
+  room      Room     @relation(fields: [roomId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@unique([roomId, userId])
+}
+
+model Message {
+  id       String   @id @default(cuid())
+  roomId   String
+  room     Room     @relation(fields: [roomId], references: [id])
+  authorId String
+  author   User     @relation(fields: [authorId], references: [id], name: "UserMessages")
+  type     MsgType  @default(TEXT)
+  text     String?
+  fileUrl  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  readReceipts MessageReadReceipt[]
+}
+
+model MessageReadReceipt {
+  id        String   @id @default(cuid())
+  messageId String
+  message   Message  @relation(fields: [messageId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  readAt    DateTime @default(now())
+
+  @@unique([messageId, userId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  kind      String
+  payload   Json
+  seen      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  @@index([userId, seen])
+}
+
+model NotificationPreference {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+  emailMentions Boolean   @default(true)
+  emailReplies   Boolean   @default(true)
+  emailDm         Boolean   @default(true)
+  emailDigest     Boolean   @default(true)
+  pushMentions    Boolean   @default(true)
+  pushReplies     Boolean   @default(true)
+  pushDm          Boolean   @default(true)
+  updatedAt   DateTime @updatedAt
+}
+
+model Flag {
+  id             String        @id @default(cuid())
+  targetPostId   String?
+  targetPost     Post?         @relation(fields: [targetPostId], references: [id])
+  targetCommentId String?
+  targetComment  Comment?      @relation(fields: [targetCommentId], references: [id])
+  reason         String
+  reporterId     String
+  reporter       User          @relation("FlagReporter", fields: [reporterId], references: [id])
+  status         FlagStatus    @default(PENDING)
+  createdAt      DateTime      @default(now())
+  resolvedAt     DateTime?
+  resolvedById   String?
+  resolvedBy     User?         @relation("FlagResolvedBy", fields: [resolvedById], references: [id])
+}
+
+model Report {
+  id        String   @id @default(cuid())
+  reporterId String
+  reporter   User     @relation(fields: [reporterId], references: [id])
+  targetPostId String?
+  targetPost   Post?    @relation(fields: [targetPostId], references: [id])
+  targetCommentId String?
+  targetComment Comment? @relation(fields: [targetCommentId], references: [id])
+  reason     String
+  status     String   @default("PENDING")
+  createdAt  DateTime @default(now())
+}
+
+model ModerationAction {
+  id        String   @id @default(cuid())
+  actorId   String
+  actor     User     @relation(fields: [actorId], references: [id])
+  targetUserId String?
+  targetUser   User?    @relation("ModerationTarget", fields: [targetUserId], references: [id])
+  targetPostId String?
+  targetPost   Post?    @relation(fields: [targetPostId], references: [id])
+  targetCommentId String?
+  targetComment Comment? @relation(fields: [targetCommentId], references: [id])
+  type      ModerationActionType
+  reason    String
+  createdAt DateTime @default(now())
+}
+
+model UserBan {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation("BanUser", fields: [userId], references: [id])
+  reason    String
+  bannedById String
+  bannedBy   User     @relation("BanActor", fields: [bannedById], references: [id])
+  bannedAt  DateTime @default(now())
+  expiresAt DateTime?
+  isActive  Boolean  @default(true)
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id])
+  action    String
+  entity    String
+  entityId  String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+  ipAddress String?
+  @@index([actorId])
+  @@index([entity, entityId])
+}
+
+model Webhook {
+  id      String   @id @default(cuid())
+  url     String
+  events  String[]
+  active  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
