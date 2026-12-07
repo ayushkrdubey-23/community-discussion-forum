@@ -1,0 +1,17 @@
+{
+  "name": "community-discussion-forum",
+  "private": true,
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "dev:api": "npm run dev --workspace=apps/api",
+    "dev:ws": "npm run dev --workspace=apps/ws",
+    "dev:web": "npm run dev --workspace=apps/web",
+    "db:generate": "npm run db:generate --workspace=apps/api",
+    "db:push": "npm run db:push --workspace=apps/api",
+    "db:seed": "npm run db:seed --workspace=apps/api",
+    "test:api": "npm run test --workspace=apps/api",
+    "build:api": "npm run build --workspace=apps/api",
+    "build:ws": "npm run build --workspace=apps/ws",
+    "build:web": "npm run build --workspace=apps/web"
+  }
+}
