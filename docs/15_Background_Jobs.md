@@ -1,7 +1,9 @@
 # 15. Background Jobs
 
 ## Overview
-Background job processing with BullMQ and Redis.
+Background job processing with pg-boss (PostgreSQL-backed job queue).
+
+pg-boss stores job records in PostgreSQL tables and uses PostgreSQL LISTEN/NOTIFY for job coordination. No Redis is required.
 
 ## Queues
 
@@ -22,11 +24,19 @@ Processes `daily-digest` jobs:
 ## Job Scheduling
 
 ```typescript
-await digestQueue.add('daily-digest', {}, { repeat: { pattern: '0 9 * * *' } });
+await boss.send('daily-digest', {}, { repeat: { cron: '0 9 * * *' } });
 ```
 
 ## Failed Jobs
-BullMQ automatically retries failed jobs with exponential backoff. Failed jobs can be inspected and retried via BullMQ UI.
+
+pg-boss automatically retries failed jobs with exponential backoff. Failed jobs are stored in PostgreSQL and can be inspected via the pg-boss API or direct database queries.
 
 ## Email Service
 Email sending is abstracted via `EmailService`. Currently logs to console. Integrate with SMTP/SendGrid/SES for production.
+
+## Advantages of pg-boss over Redis-based queues
+
+- Single database (PostgreSQL) for both business data and job queue
+- No additional infrastructure service to manage
+- Job durability through PostgreSQL transactions
+- Automatic table creation on startup

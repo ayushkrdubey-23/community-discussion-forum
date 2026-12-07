@@ -31,7 +31,7 @@
 
 1. Start all services:
    ```bash
-   docker compose -f infra/docker-compose.yml up -d db redis meili minio
+   docker compose -f infra/docker-compose.yml up -d db meili minio
    ```
 2. Verify PostgreSQL is healthy:
    ```bash
@@ -62,3 +62,7 @@
 | admin@example.com | password123 | ADMIN |
 | mod@example.com | password123 | MOD |
 | member@example.com | password123 | MEMBER |
+
+## pg-boss Job Tables
+
+pg-boss automatically creates its own job management tables in PostgreSQL on first startup. No additional migration is required.

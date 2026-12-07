@@ -22,7 +22,10 @@ community-discussion-forum/
 │   │   │   ├── moderation/     # Moderation tools
 │   │   │   ├── uploads/        # File uploads
 │   │   │   ├── analytics/      # Analytics
-│   │   │   ├── jobs/           # Background jobs
+│   │   │   ├── jobs/           # Background jobs (pg-boss, PostgreSQL-backed)
+│   │   │   │   ├── jobs.module.ts
+│   │   │   │   ├── jobs.service.ts
+│   │   │   │   └── jobs.controller.ts
 │   │   │   ├── webhooks/       # Webhook management
 │   │   │   ├── health/         # Health checks
 │   │   │   ├── common/         # Shared guards, decorators
@@ -38,7 +41,7 @@ community-discussion-forum/
 │   │   ├── Dockerfile
 │   │   └── .env
 │   │
-│   ├── ws/                     # Socket.IO Gateway
+│   ├── ws/                     # Socket.IO Gateway (in-memory adapter)
 │   │   ├── server.ts           # WebSocket server
 │   │   ├── package.json
 │   │   ├── Dockerfile
@@ -74,8 +77,6 @@ community-discussion-forum/
 │   ├── docker-compose.yml      # Multi-service deployment
 │   ├── seed.mjs                # Database seeding script
 │   ├── docker/                 # Docker configs
-│   ├── nginx/                  # Nginx config
-│   ├── redis/                  # Redis config
 │   ├── meilisearch/            # Meilisearch config
 │   ├── minio/                  # MinIO config
 │   └── scripts/                # Utility scripts

@@ -8,9 +8,8 @@ Full-stack community platform combining forum threads (posts, comments, tags, vo
 |---------|-----------|------|
 | Web | Next.js 15, React 19, Tailwind | 3000 |
 | API | NestJS, Prisma, PostgreSQL | 3001 |
-| WS | Socket.IO, Redis Adapter | 4001 |
+| WS | Socket.IO (in-memory adapter) | 4001 |
 | PostgreSQL | PostgreSQL 16 | 5432 |
-| Redis | Redis 7 | 6379 |
 | Meilisearch | Meilisearch | 7700 |
 | MinIO | S3-compatible storage | 9000 |
 
@@ -75,16 +74,16 @@ npm run dev:web   # Terminal 3
 - **Authentication**: JWT with refresh token rotation, roles (ADMIN/MOD/MEMBER)
 - **Forum**: Posts, comments, nested replies, voting, bookmarks, categories, tags
 - **Real-time Chat**: Public channels, DMs, presence, typing indicators, read receipts
-- **Search**: Full-text search across posts
+- **Search**: Full-text search across posts using PostgreSQL
 - **Notifications**: Mentions, replies, DMs, system alerts with preferences
 - **Moderation**: Content flags, moderation queue, user bans, audit log
-- **Background Jobs**: Daily digests via BullMQ
+- **Background Jobs**: Daily digests via pg-boss (PostgreSQL-backed)
 - **File Uploads**: S3/MinIO compatible storage with signed URLs
 - **Analytics**: Platform statistics and growth metrics
 
 ## Documentation
 
-See `docs/` for 23 documentation files covering architecture, database, API, deployment, and user guides.
+See `docs/` for documentation files covering architecture, database, API, deployment, and user guides.
 
 ## License
 

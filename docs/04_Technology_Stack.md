@@ -37,21 +37,22 @@
 | Technology | Version | Purpose |
 |------------|---------|---------|
 | Socket.IO | 4.7.5 | WebSocket server |
-| Redis | 7 | Pub/sub, caching |
-| Socket.IO Redis Adapter | 8.3.0 | Horizontal scaling |
+
+Socket.IO uses its default in-memory adapter (no Redis). Suitable for single-instance deployment.
 
 ## Search
 
 | Technology | Version | Purpose |
 |------------|---------|---------|
-| Meilisearch | latest | Full-text search |
+| PostgreSQL | 16 | Full-text search (tsvector/tsquery, GIN indexes) |
 
 ## Background Jobs
 
 | Technology | Version | Purpose |
 |------------|---------|---------|
-| BullMQ | 5.15.0 | Job queues |
-| Redis | 7 | Queue storage |
+| pg-boss | 12.x | Job queues (PostgreSQL-backed) |
+
+pg-boss stores jobs in PostgreSQL tables and uses LISTEN/NOTIFY for coordination. No Redis required.
 
 ## Storage
 

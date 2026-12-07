@@ -9,17 +9,17 @@ A full-stack community platform combining discussion forums (posts, comments, ta
 - **Forum**: Categories, tags, posts, threaded comments, voting, bookmarks
 - **Real-time Chat**: Public channels, direct messages, presence, typing indicators
 - **Authentication**: JWT with refresh token rotation, roles (ADMIN/MOD/MEMBER)
-- **Search**: Full-text search via Meilisearch
+- **Search**: Full-text search via PostgreSQL
 - **Notifications**: Mentions, replies, DMs, system alerts
 - **Moderation**: Content flags, moderation queue, user bans
-- **Background Jobs**: Daily digests via BullMQ
+- **Background Jobs**: Daily digests via pg-boss (PostgreSQL-backed)
 - **File Uploads**: S3/MinIO compatible storage
 
 ## Architecture
 
 ```
 apps/api    - NestJS REST API with Prisma ORM + PostgreSQL
-apps/ws     - Socket.IO gateway with Redis adapter
+apps/ws     - Socket.IO gateway (in-memory adapter)
 apps/web    - Next.js App Router frontend with Tailwind CSS
 infra       - Docker Compose for all services
 ```
@@ -28,9 +28,9 @@ infra       - Docker Compose for all services
 
 - **Frontend**: Next.js 15, React 19, TypeScript, Tailwind CSS, Zustand, Socket.IO Client, TanStack Query, React Hook Form, Zod, Framer Motion, Recharts, Lucide React
 - **Backend**: NestJS, Node.js, TypeScript, Prisma ORM, PostgreSQL, Passport.js, JWT, bcryptjs, class-validator, Helmet
-- **Realtime**: Socket.IO, Redis, Socket.IO Redis Adapter
-- **Search**: Meilisearch
-- **Background Jobs**: BullMQ, Redis
+- **Realtime**: Socket.IO (in-memory adapter, single-instance)
+- **Search**: PostgreSQL full-text search
+- **Background Jobs**: pg-boss (PostgreSQL-backed job queue)
 - **Storage**: MinIO / S3-compatible
 - **Testing**: Jest, Supertest, Playwright
 - **Infrastructure**: Docker, Docker Compose

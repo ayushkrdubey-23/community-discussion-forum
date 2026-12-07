@@ -5,7 +5,6 @@
 | Service | Port | Description |
 |---------|------|-------------|
 | db | 5432 | PostgreSQL 16 |
-| redis | 6379 | Redis 7 |
 | meili | 7700 | Meilisearch |
 | minio | 9000/9001 | MinIO S3-compatible storage |
 | api | 3001 | NestJS API |
@@ -41,3 +40,7 @@ docker compose -f infra/docker-compose.yml down -v
 
 - `pgdata`: PostgreSQL data persistence
 - `miniodata`: MinIO data persistence
+
+## No Redis Required
+
+The docker-compose configuration does not include a Redis service. Socket.IO uses its default in-memory adapter, and pg-boss uses PostgreSQL for job queue storage.

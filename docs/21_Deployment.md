@@ -22,17 +22,21 @@ docker compose -f infra/docker-compose.yml up -d
 ### Kubernetes
 Deploy each service as a separate deployment with:
 - api: 3 replicas
-- ws: 3 replicas (with Redis pub/sub)
+- ws: N replicas (note: Socket.IO in-memory adapter is single-instance; for multi-instance, implement PostgreSQL-based presence coordination)
 - web: 2 replicas
 - db: Managed PostgreSQL
-- redis: Managed Redis with persistence
 
 ### Environment-Specific Config
 Use `.env.production` for production values. Never commit secrets.
 
 ## Scaling Considerations
 
-- WS servers scale horizontally via Redis adapter
+- WS servers: Socket.IO uses in-memory adapter (single-instance). For multi-instance deployments, implement PostgreSQL-based presence coordination or use Socket.IO Redis adapter (would reintroduce Redis dependency).
 - API scales horizontally (stateless)
 - Database can be scaled with read replicas
 - Meilisearch can be clustered
+- pg-boss supports multiple workers listening on the same PostgreSQL database
+
+## No Redis Required
+
+This application does not require Redis for any functionality. All persistence is handled by PostgreSQL.

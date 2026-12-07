@@ -17,14 +17,16 @@
 └───────────────┘   └─────────────────┘  └──────────────────┘
           │                   │
           └───────────────────┼───────────────────┐
-                              ▼                   ▼
-                    ┌─────────────────┐  ┌──────────────┐
-                    │   PostgreSQL    │  │    Redis     │
-                    │   (Port 5432)   │  │  (Port 6379) │
-                    │   Prisma ORM    │  │  (Pub/Sub,   │
-                    │                 │  │  Cache,      │
-                    │                 │  │  BullMQ)     │
-                    └─────────────────┘  └──────────────┘
+                              ▼
+                    ┌─────────────────┐
+                    │   PostgreSQL    │
+                    │   (Port 5432)   │
+                    │   Prisma ORM    │
+                    │                 │
+                    │  (All data incl │
+                    │  jobs, sessions,│
+                    │  presence state)│
+                    └─────────────────┘
                               │
                     ┌─────────────────┐
                     │   Meilisearch   │
@@ -34,11 +36,10 @@
 
 ## Service Responsibilities
 
-- **API (NestJS)**: REST endpoints, business logic, database operations, authentication
-- **WS (Socket.IO)**: Real-time chat, presence, typing, message broadcasting
+- **API (NestJS)**: REST endpoints, business logic, database operations, authentication, job scheduling
+- **WS (Socket.IO)**: Real-time chat, presence, typing, message broadcasting (in-memory adapter)
 - **Web (Next.js)**: Server-side rendered pages, client-side interactivity
-- **PostgreSQL**: Primary data store for all business entities
-- **Redis**: Pub/sub for Socket.IO scaling, BullMQ job queues, caching
+- **PostgreSQL**: Primary data store for all business entities, job queue (pg-boss), sessions, presence
 - **Meilisearch**: Full-text search indexing
 - **MinIO**: File storage for avatars, attachments, banners
 
@@ -48,3 +49,7 @@
 2. **Chat Message**: Web → Socket.IO → WS → PostgreSQL → Socket.IO (broadcast to room)
 3. **Authentication**: Web → API → JWT + Refresh Token → PostgreSQL (sessions)
 4. **Notification**: API → PostgreSQL → Socket.IO (notify:<userId>) → Web
+
+## Presence Tracking
+
+Online presence is tracked in-memory on the WebSocket server instance. Each connected user's socket is mapped to their userId and joined rooms. On disconnect, the user is removed from all rooms. This is a single-instance limitation - for multi-instance deployments, a PostgreSQL-based coordination approach would be needed.

@@ -1,22 +1,54 @@
 import { Server, Socket } from 'socket.io';
-import { createAdapter } from '@socket.io/redis-adapter';
-import { Redis } from 'ioredis';
 import jwt from 'jsonwebtoken';
 import http from 'http';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'change-me';
-const REDIS_URL = process.env.REDIS_URL || 'redis://localhost:6379';
 const API_URL = process.env.API_URL || 'http://localhost:3001';
 const PORT = Number(process.env.PORT || 4001);
+
+// In-memory presence tracking (single-instance)
+// Maps roomId -> Set of userIds currently online in that room
+const roomPresence = new Map<string, Set<string>>();
+// Maps socketId -> { userId, rooms: string[] }
+const socketUserMap = new Map<string, { userId: string; rooms: string[] }>();
 
 const httpServer = http.createServer();
 const io = new Server(httpServer, {
   cors: { origin: '*', credentials: true },
+  // Default in-memory adapter (no Redis) - suitable for single-instance deployment
 });
 
-const pub = new Redis(REDIS_URL);
-const sub = pub.duplicate();
-io.adapter(createAdapter(pub, sub as any));
+function getOnlineUsers(roomId: string): string[] {
+  const users = roomPresence.get(roomId);
+  return users ? Array.from(users) : [];
+}
+
+function addUserToRoom(roomId: string, userId: string) {
+  if (!roomPresence.has(roomId)) {
+    roomPresence.set(roomId, new Set());
+  }
+  roomPresence.get(roomId)!.add(userId);
+}
+
+function removeUserFromRoom(roomId: string, userId: string) {
+  const users = roomPresence.get(roomId);
+  if (users) {
+    users.delete(userId);
+    if (users.size === 0) {
+      roomPresence.delete(roomId);
+    }
+  }
+}
+
+function removeSocketFromAllRooms(socketId: string) {
+  const info = socketUserMap.get(socketId);
+  if (!info) return;
+  for (const roomId of info.rooms) {
+    removeUserFromRoom(roomId, info.userId);
+    io.to(roomId).emit('presence:user-left', { userId: info.userId, roomId });
+  }
+  socketUserMap.delete(socketId);
+}
 
 io.use((socket: Socket, next) => {
   const token: string = socket.handshake.auth.token || socket.handshake.query.token;
@@ -51,11 +83,29 @@ io.on('connection', (socket: Socket) => {
 
   socket.on('room:join', async (roomId: string) => {
     socket.join(roomId);
+    addUserToRoom(roomId, userId);
+
+    // Track socket -> rooms mapping
+    const existing = socketUserMap.get(socket.id);
+    const info: { userId: string; rooms: string[] } = existing || { userId, rooms: [] };
+    if (!info.rooms.includes(roomId)) {
+      info.rooms.push(roomId);
+    }
+    socketUserMap.set(socket.id, info);
+
     socket.to(roomId).emit('presence:user-joined', { userId, roomId });
+    socket.emit('presence:list', { roomId, users: getOnlineUsers(roomId) });
   });
 
   socket.on('room:leave', (roomId: string) => {
     socket.leave(roomId);
+    removeUserFromRoom(roomId, userId);
+
+    const info = socketUserMap.get(socket.id);
+    if (info) {
+      info.rooms = info.rooms.filter((r) => r !== roomId);
+    }
+
     socket.to(roomId).emit('presence:user-left', { userId, roomId });
   });
 
@@ -89,10 +139,9 @@ io.on('connection', (socket: Socket) => {
 
   socket.on('disconnect', () => {
     console.log(`User disconnected: ${userId}`);
+    removeSocketFromAllRooms(socket.id);
   });
 });
-
-pub.on('connect', () => console.log('Redis adapter connected'));
 
 httpServer.listen(PORT, () => {
   console.log(`WS server listening on http://localhost:${PORT}`);

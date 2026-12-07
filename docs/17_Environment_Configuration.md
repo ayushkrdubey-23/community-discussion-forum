@@ -9,8 +9,7 @@
 | PORT | API server port | 3001 |
 | API_URL | API base URL | http://localhost:3001 |
 | WS_URL | WebSocket server URL | http://localhost:4001 |
-| REDIS_HOST | Redis host | localhost |
-| REDIS_PORT | Redis port | 6379 |
+| PORT | WebSocket server port | 4001 |
 | MEILI_HOST | Meilisearch URL | http://localhost:7700 |
 | S3_ENDPOINT | S3/MinIO endpoint | http://localhost:9000 |
 | S3_REGION | S3 region | us-east-1 |
@@ -32,3 +31,7 @@
 - Use strong JWT_SECRET in production
 - Rotate secrets regularly
 - Use environment-specific configurations
+
+## No Redis Required
+
+This application does not use Redis. All data is stored in PostgreSQL. Real-time communication uses Socket.IO's default in-memory adapter.
