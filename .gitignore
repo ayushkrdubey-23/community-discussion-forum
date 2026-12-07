@@ -1,23 +1,105 @@
+# =====================================
+# Dependencies
+# =====================================
 node_modules/
-.next/
-dist/
-*.log
+**/node_modules/
+
+# =====================================
+# Environment variables and secrets
+# =====================================
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
+!.env.sample
+
+# =====================================
+# Build outputs
+# =====================================
+dist/
+build/
+.next/
+out/
+.next/
+coverage/
+.nest/
+.turbo/
+.cache/
+
+# =====================================
+# Prisma generated files
+# =====================================
+# Keep schema and migrations committed.
+# Ignore only generated artifacts.
+apps/api/node_modules/.prisma/
+**/generated/
+
+# =====================================
+# Logs
+# =====================================
+*.log
+logs/
 npm-debug.log*
 yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-*.tsbuildinfo
-coverage/
-.idea/
-.vscode/
-*.swp
-*.swo
+pnpm-debug.log*
+
+# =====================================
+# Operating system
+# =====================================
 .DS_Store
 Thumbs.db
-package-lock.json
-pnpm-lock.yaml
+desktop.ini
+
+# =====================================
+# IDE and editors
+# =====================================
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+
+# =====================================
+# Temporary files
+# =====================================
+tmp/
+temp/
+*.tmp
+*.bak
+*.old
+
+# =====================================
+# Testing
+# =====================================
+.nyc_output/
+playwright-report/
+test-results/
+
+# =====================================
+# TypeScript
+# =====================================
+*.tsbuildinfo
+
+# =====================================
+# Local database and backups
+# =====================================
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.backup
+backups/
+database-backups/
+
+# =====================================
+# Runtime files
+# =====================================
+.pid
+*.pid
+*.seed
+
+# =====================================
+# Uploads and user-generated files
+# =====================================
+uploads/*
+!uploads/.gitkeep

@@ -15,7 +15,7 @@ async function main() {
   const mod = await prisma.user.upsert({
     where: { email: 'mod@example.com' },
     update: {},
-    create: { email: 'mod@example.com', password, name: 'Moderator', role: 'MODERATOR' },
+    create: { email: 'mod@example.com', password, name: 'Moderator', role: 'MOD' },
   });
 
   const member = await prisma.user.upsert({
@@ -53,7 +53,7 @@ async function main() {
       members: {
         create: [
           { userId: admin.id, role: 'OWNER' },
-          { userId: mod.id, role: 'MODERATOR' },
+          { userId: mod.id, role: 'MOD' },
           { userId: member.id, role: 'MEMBER' },
         ],
       },
