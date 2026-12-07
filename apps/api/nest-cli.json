@@ -1,0 +1,7 @@
+{
+  "collection": "nestjs",
+  "sourceRoot": "./src",
+  "entryFile": "src/main",
+  "language": "ts",
+  "parser": "typescript"
+}
