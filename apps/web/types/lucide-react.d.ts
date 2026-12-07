@@ -1,0 +1,30 @@
+declare module 'lucide-react' {
+  export const MessageSquare: any;
+  export const Hash: any;
+  export const LogIn: any;
+  export const LogOut: any;
+  export const Dot: any;
+  export const User: any;
+  export const ThumbsUp: any;
+  export const ThumbsDown: any;
+  export const Share2: any;
+  export const Anchor: any;
+  export const Tag: any;
+  export const Users: any;
+  export const ArrowUp: any;
+  export const ArrowDown: any;
+  export const MoreHorizontal: any;
+  export const Search: any;
+  export const Settings: any;
+  export const Flag: any;
+  export const CheckCircle2: any;
+  export const XCircle: any;
+  export const Shield: any;
+  export const AlertCircle: any;
+  export const Ban: any;
+  export const CheckCircle: any;
+  export const Bookmark: any;
+  export const Trash2: any;
+  export const Bell: any;
+  export const X: any;
+}
