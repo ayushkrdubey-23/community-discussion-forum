@@ -5,17 +5,37 @@ import { io, Socket } from 'socket.io-client';
 import { Navbar } from '@/components/navbar';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/store/auth';
-import { MessageSquare, User, Dot } from 'lucide-react';
+import { useToast } from '@/components/ui/toast-provider';
+import {
+  MessageSquare,
+  User,
+  Dot,
+  Search as SearchIcon,
+} from 'lucide-react';
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:4001';
 
+interface ChatMessage {
+  id: string;
+  roomId: string;
+  authorId: string;
+  author: { id: string; name: string; avatarUrl?: string | null };
+  text: string;
+  type: 'TEXT' | 'IMAGE' | 'FILE';
+  fileUrl?: string;
+  createdAt: string;
+}
+
 export default function Chat() {
-  const [messages, setMessages] = useState<any[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [text, setText] = useState('');
   const [typingUsers, setTypingUsers] = useState<string[]>([]);
   const [presence, setPresence] = useState<string[]>([]);
+  const [roomMessages, setRoomMessages] = useState<ChatMessage[]>([]);
+  const [loadingMessages, setLoadingMessages] = useState(false);
   const socketRef = useRef<Socket | null>(null);
   const { user, token } = useAuth();
+  const { toast } = useToast();
   const roomId = 'general';
 
   useEffect(() => {
@@ -26,7 +46,10 @@ export default function Chat() {
     socket.emit('room:join', roomId);
     socket.emit('presence:join', roomId);
 
-    socket.on('message:new', (msg: any) => setMessages((prev) => [...prev, msg]));
+    socket.on('message:new', (msg: any) => {
+      setMessages((prev) => [...prev, msg]);
+      setRoomMessages((prev) => [...prev, msg]);
+    });
     socket.on('presence:user-joined', (d: any) => setPresence((prev) => [...prev, d.userId]));
     socket.on('presence:user-left', (d: any) => setPresence((prev) => prev.filter((id) => id !== d.userId)));
     socket.on('presence:list', (d: any) => setPresence(d.users));
@@ -40,7 +63,25 @@ export default function Chat() {
       socket.emit('room:leave', roomId);
       socket.disconnect();
     };
-  }, [user, token]);
+  }, [user, token, toast]);
+
+  useEffect(() => {
+    loadMessages();
+  }, []);
+
+  async function loadMessages() {
+    setLoadingMessages(true);
+    try {
+      const data = await apiFetch(`/chat/rooms/${roomId}/messages`);
+      const msgs = Array.isArray(data) ? data : data.messages || [];
+      setRoomMessages(msgs);
+      setMessages(msgs);
+    } catch (err) {
+      toast({ title: 'Error', message: 'Failed to load messages', type: 'error' });
+    } finally {
+      setLoadingMessages(false);
+    }
+  }
 
   const handleTyping = useCallback((isTyping: boolean) => {
     if (!socketRef.current) return;
@@ -55,48 +96,85 @@ export default function Chat() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto pt-20 px-4 pb-12 h-[calc(100vh-140px)] flex flex-col">
+    <div className="page-container h-screen">
       <Navbar />
-      <div className="flex-1 flex flex-col bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-4 border-b flex items-center justify-between">
+      <div className="flex-1 flex flex-col h-[calc(100vh-7rem)] overflow-hidden">
+        {/* Header */}
+        <div className="p-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold text-xs">
+            <div className="w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-900 flex items-center justify-center text-indigo-600 dark:text-indigo-400 font-bold text-xs">
               #G
             </div>
             <div>
-              <h2 className="font-bold">#general</h2>
-              <div className="flex items-center gap-1 text-xs text-slate-500">
+              <h2 className="font-bold text-gray-900 dark:text-white">#general</h2>
+              <div className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
                 <Dot className="w-2 h-2 bg-green-500 animate-pulse" />
                 <span>{presence.length} online</span>
               </div>
             </div>
           </div>
-          <div className="text-xs text-slate-400">{typingUsers.map((u) => `${u} is typing`).join(', ')}</div>
+          <div className="flex items-center gap-3">
+            <SearchIcon className="w-4 h-4 text-gray-400" />
+          </div>
         </div>
+
+        {/* Messages */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
-          {messages.map((m) => (
-            <div key={m.id} className={`max-w-[80%] p-3 rounded-2xl ${m.authorId === user?.id ? 'ml-auto bg-indigo-600 text-white' : 'bg-slate-100 text-slate-900'}`}>
-              <div className="text-xs font-bold opacity-70">{m.authorId === user?.id ? 'You' : m.authorId}</div>
-              <div className="text-sm">{m.text}</div>
-              <div className="text-[10px] text-right mt-1 opacity-50">{new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+          {loadingMessages ? (
+            <div className="flex flex-col items-center justify-center py-20">
+              <div className="w-8 h-8 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
             </div>
-          ))}
-          {messages.length === 0 && <p className="text-slate-400 text-center mt-10">No messages yet. Start the conversation!</p>}
+          ) : messages.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-20 text-center">
+              <MessageSquare className="w-12 h-12 text-gray-300 dark:text-gray-600 mb-3" />
+              <p className="text-gray-500 dark:text-gray-400">No messages yet. Start the conversation!</p>
+            </div>
+          ) : (
+            messages.map((m) => (
+              <div
+                key={m.id}
+                className={`max-w-[80%] p-3 rounded-xl ${
+                  m.authorId === user?.id
+                    ? 'ml-auto bg-indigo-600 text-white'
+                    : 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white'
+                }`}
+              >
+                <div className="flex items-center gap-1 mb-1">
+                  <span className={`text-xs font-bold opacity-80 ${
+                    m.authorId === user?.id ? '' : 'text-gray-500 dark:text-gray-400'
+                  }`}>
+                    {m.authorId === user?.id ? 'You' : m.author.name || m.authorId}
+                  </span>
+                </div>
+                <div className="text-sm">{m.text}</div>
+                <div className="text-[10px] text-right mt-1 opacity-50">
+                  {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </div>
+              </div>
+            ))
+          )}
         </div>
-        <div className="p-3 border-t flex gap-2 bg-white">
-          <input
-            className="flex-1 border border-slate-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-indigo-500 outline-none"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={() => handleTyping(true)}
-            onKeyUp={() => handleTyping(false)}
-            placeholder="Message..."
-            disabled={!user}
-          />
+
+        {/* Input */}
+        <div className="p-3 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 flex gap-2">
+          <div className="relative flex-1">
+            <input
+              className="input pl-10"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={() => handleTyping(true)}
+              onKeyUp={() => handleTyping(false)}
+              placeholder="Message..."
+              disabled={!user}
+            />
+            <div className="absolute left-3 top-3 text-gray-400">
+              <MessageSquare className="w-4 h-4" />
+            </div>
+          </div>
           <button
             onClick={send}
             disabled={!user || !text.trim()}
-            className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium hover:bg-indigo-700 disabled:opacity-60"
+            className="btn-primary px-4"
           >
             Send
           </button>
