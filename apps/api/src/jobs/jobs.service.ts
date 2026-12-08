@@ -10,12 +10,15 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
 
   async onModuleInit() {
     try {
-      const { Boss } = require('pg-boss');
-      this.boss = new Boss({
+      const { PgBoss } = require('pg-boss');
+      this.boss = new PgBoss({
         connectionString: process.env.DATABASE_URL,
       });
 
       await this.boss.start();
+
+      // Create the digest queue before registering the worker
+      await this.boss.createQueue('daily-digest');
 
       // Register the daily-digest worker
       await this.boss.work('daily-digest', async (job: any) => {
