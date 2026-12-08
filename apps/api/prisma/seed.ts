@@ -86,9 +86,12 @@ async function main() {
     create: { name: 'Question', slug: 'question' },
   });
 
-  // Post
-  const post = await prisma.post.create({
-    data: {
+  // Post (idempotent)
+  const post = await prisma.post.upsert({
+    where: { id: 'welcome-post-' + catGeneral.id },
+    update: {},
+    create: {
+      id: 'welcome-post-' + catGeneral.id,
       title: 'Welcome to the Community Forum',
       contentMd: 'Welcome! Use this space to discuss, ask questions, and chat in real time.',
       authorId: admin.id,
@@ -132,14 +135,20 @@ async function main() {
   });
 
   // Notification preferences
-  await prisma.notificationPreference.create({
-    data: { userId: admin.id },
+  await prisma.notificationPreference.upsert({
+    where: { userId: admin.id },
+    update: {},
+    create: { userId: admin.id },
   });
-  await prisma.notificationPreference.create({
-    data: { userId: mod.id },
+  await prisma.notificationPreference.upsert({
+    where: { userId: mod.id },
+    update: {},
+    create: { userId: mod.id },
   });
-  await prisma.notificationPreference.create({
-    data: { userId: member.id },
+  await prisma.notificationPreference.upsert({
+    where: { userId: member.id },
+    update: {},
+    create: { userId: member.id },
   });
 
   console.log('Seed complete');
